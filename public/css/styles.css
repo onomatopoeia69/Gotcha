@@ -1,0 +1,44 @@
+        body {
+            background-color: #101010;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: #101010;
+        }
+
+        .navbar-brand {
+            color: #ffc107 !important;
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .nav-link {
+            color: #ccc;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: #fff;
+        }
+
+        .form-control {
+            background-color: #222;
+            border-color: #444;
+            color: #fff;
+        }
+
+        .form-control:focus {
+            background-color: #222;
+            color: #fff;
+            border-color: #ffc107;
+            box-shadow: none;
+        }
+
+        footer {
+            background-color: #080808;
+            color: #888;
+        }
+  

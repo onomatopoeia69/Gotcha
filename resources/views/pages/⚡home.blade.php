@@ -14,12 +14,12 @@ new #[Layout('layouts::app')]
    
 <div>
     <section class="py-5">
-        <h1 class="fw-bold">Welcome to CineVerse</h1>
+        <h1 class="fw-bold">Welcome to GOTCHA!</h1>
         <p class="text-secondary">
             Discover movies, explore new releases, and find your next favorite film.
         </p>
 
-        <a href="{{ route('explore') }}" wire:navigate class="btn btn-danger">
+        <a href="{{ route('explore') }}" wire:navigate class="btn btn-warning">
             Explore Movies
         </a>
     </section>
