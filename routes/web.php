@@ -19,3 +19,4 @@ use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::home')->name('home');
 Route::livewire('/explore', 'pages::explore')->name('explore');
+Route::livewire('/movie/{id}', 'pages::show')->name('movie.show');
