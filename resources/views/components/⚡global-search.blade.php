@@ -46,54 +46,6 @@ new class extends Component
 };
 ?>
 
-<?php
-use Illuminate\Support\Facades\Http;
-use Livewire\Component;
-
-new class extends Component
-{
-    public string $query = '';
-    public array $results = [];
-
-    public function updatedQuery(): void
-    {
-        $search = trim($this->query);
-
-        if (strlen($search) < 2) {
-            $this->results = [];
-            return;
-        }
-
-        $response = Http::withToken(config('services.tmdb.token'))
-            ->get('https://api.themoviedb.org/3/search/multi', [
-                'query' => $search,
-                'include_adult' => false,
-                'language' => 'en-US',
-                'page' => 1,
-            ]);
-
-        if ($response->failed()) {
-            $this->results = [];
-            return;
-        }
-
-        $this->results = collect($response->json('results', []))
-            ->filter(fn ($item) =>
-                in_array($item['media_type'] ?? '', ['movie', 'tv'])
-            )
-            ->take(8)
-            ->values()
-            ->all();
-    }
-
-    public function clearSearch(): void
-    {
-        $this->query = '';
-        $this->results = [];
-    }
-};
-?>
-
 <div class="gotcha-search-wrapper {{ request()->routeIs('explore') ? 'd-none' : '' }}" x-data>
 
     <form

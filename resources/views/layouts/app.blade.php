@@ -22,7 +22,7 @@
         <div class="container-fluid px-3 px-md-4 px-lg-5">
 
             {{-- logo --}}
-            <a class="navbar-brand gotcha-logo"
+            <a class="navbar-brand gotcha-logo" id="title"
                href="{{ route('home') }}"
                wire:navigate>
                 GOTCHA!

@@ -1,6 +1,5 @@
 
-
-    if (typeof gsap !== 'undefined') {
+if (typeof gsap !== 'undefined') {
     gsap.from("#title", {
         duration: 0.8,
         y: -15,
