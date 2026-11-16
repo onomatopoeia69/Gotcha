@@ -17,45 +17,7 @@ class extends Component
 
     public function mount($id)
     {
-        $this->servers = [
-            [
-                "id" => "vidlink",
-                "name" => "VidLink",
-                "url" => "https://vidlink.pro",
-                "movie_url_pattern" => "{url}/movie/{tmdbId}?autoplay=true",
-            ],
-            [
-                "id" => "vidsrc",
-                "name" => "VidSrc",
-                "url" => "https://vidsrc.sbs",
-                "movie_url_pattern" => "{url}/embed/movie/{tmdbId}?autoplay=true",
-            ],
-            [
-                "id" => "screenscape",
-                "name" => "ScreenScape",
-                "url" => "https://screenscape.me",
-                "movie_url_pattern" => "{url}/embed?tmdb={tmdbId}&type=movie&autoplay=true",
-            ],
-             [
-                "id" => "cineplay",
-                "name" => "CinePlay",
-                "url" => "https://www.cineplay.to",
-                "movie_url_pattern" => "{url}/{type}/{tmdbId}?play=true",
-            ],
-            [
-                "id" => "videasy",
-                "name" => "Videasy",
-                "url" => "https://player.videasy.to",
-                "movie_url_pattern" => "{url}/{type}/{tmdbId}"
-             ],
-             [
-                "id" => "rive",
-                "name" => "Rive",
-                "url" => "https://www.rivestream.app",
-                "movie_url_pattern" => "{url}/watch?type=movie&id={tmdbId}"
-             ],
-
-        ];
+        $this->servers = config('services.servers');
 
         $response = Http::withToken(config('services.tmdb.token'))
             ->get("https://api.themoviedb.org/3/movie/{$id}", [
@@ -154,9 +116,22 @@ class extends Component
                 </p>
 
                 <!-- PLAY BUTTON TRIGGERS THE MODAL -->
-                <button type="button" class="btn btn-warning fw-bold px-4 py-2 shadow" data-bs-toggle="modal" data-bs-target="#moviePlayerModal">
-                    <i class="bi bi-play-fill fs-5 me-1"></i> Play Movie
+                <button type="button" class="btn btn-danger fw-bold px-4 py-2 shadow" data-bs-toggle="modal" data-bs-target="#moviePlayerModal">
+                     Play Movie
                 </button>
+
+                @if($trailerKey)
+                    <button
+                        type="button"
+                        class="btn btn-warning fw-bold px-4 py-2 shadow"
+                        data-bs-toggle="modal"
+                        data-bs-target="#trailerModal">
+
+
+                        Watch Trailer
+                    </button>
+                @endif
+
             </div>
         </div>
     </div>

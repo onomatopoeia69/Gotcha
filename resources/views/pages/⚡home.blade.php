@@ -7,23 +7,78 @@ use Illuminate\Support\Facades\Http;
 new #[Layout('layouts::app')]
 class extends Component {
     public $trendingMovies = [];
+    public $topRatedMovies = [];
+    public $popularMovies = [];
+    public $popularTvShows = [];
+
+    public bool $loadedPopularTv = false;
+    public bool $loadedPopular = false;
+    public bool $loadedTopRated = false;
+    
+
+    
 
     public function mount()
     {
-      
-        $response = Http::withToken(config('services.tmdb.token'))
-            ->get('https://api.themoviedb.org/3/trending/movie/day');
+        $this->trendingMovies = $this->fetchMovies('/trending/movie/day');
+        $this->popularMovies = $this->fetchMovies('/movie/popular');
+        $this->topRatedMovies = $this->fetchMovies('/movie/top_rated');
+        // $this->upcomingMovies = $this->fetchMovies('/movie/upcoming');
+        // $this->nowPlayingMovies = $this->fetchMovies('/movie/now_playing');
+        $this->popularTvShows = $this->fetchMovies('/tv/popular');
+    }
 
-        if ($response->successful()) {
-            $this->trendingMovies = array_slice($response->json()['results'] ?? [], 0, 6);
+    public function loadPopularMovies(): void
+    {
+        if ($this->loadedPopular) {
+            return;
         }
+
+        $this->popularMovies = $this->fetchMovies('/movie/popular');
+        $this->loadedPopular = true;
+    }
+
+    public function loadTopRatedMovies(): void
+    {
+        if ($this->loadedTopRated) {
+            return;
+        }
+
+        $this->topRatedMovies = $this->fetchMovies('/movie/top_rated');
+        $this->loadedTopRated = true;
+    }
+
+
+    public function loadPopularTvShows(): void
+    {
+        if ($this->loadedPopularTv) {
+            return;
+        }
+
+        $this->popularTvShows = $this->fetchMovies('/tv/popular');
+        $this->loadedPopularTv = true;
+    }
+
+    protected function fetchMovies(string $endpoint, int $limit = 6): array
+    {
+         return Cache::remember("tmdb_{$endpoint}", 1800, function () use ($endpoint, $limit) {
+
+            $response = Http::withToken(config('services.tmdb.token'))
+                ->get("https://api.themoviedb.org/3{$endpoint}");
+
+            if (!$response->successful()) {
+                return [];
+            }
+
+            return array_slice($response->json('results') ?? [], 0, $limit);
+        });
     }
 };
 ?>
 
 <div>
 
-
+    {{-- trending carousel --}}
     <section class="mb-5">
         @if(count($trendingMovies) > 0)
             <div id="trendingCarousel" class="carousel slide shadow-lg rounded-4 overflow-hidden border border-secondary" data-bs-ride="carousel">
@@ -101,7 +156,7 @@ class extends Component {
         @endif
     </section>
 
-  
+    {{-- trending --}}
     <section class="mt-5">
          <div class="d-flex justify-content-between align-items-center mb-4">
             <h3 class="fw-bold text-white m-0">
@@ -112,25 +167,237 @@ class extends Component {
             </a>
         </div>
         <div class="row row-cols-1 row-cols-md-3 row-cols-lg-6 g-4">
-            @foreach($trendingMovies as $movie)
-                <div class="col">
-                    <div class="card bg-dark text-white border-secondary h-150 shadow-sm h-100 rounded-3 overflow-hidden hover-card">
+           
+        @foreach($trendingMovies as $movie)
+            <div class="col">
+                <a href="{{ route('movie.show', $movie['id']) }}"
+                wire:navigate
+                class="text-decoration-none">
+
+                    <div class="card bg-dark text-white border-secondary h-100 shadow-sm rounded-3 overflow-hidden hover-card">
+
                         @if(!empty($movie['poster_path']))
-                            <img src="https://image.tmdb.org/t/p/w500{{ $movie['poster_path'] }}" class="card-img-top" alt="{{ $movie['title'] ?? $movie['name'] }}" style="height: 280px; object-fit: cover;">
+                            <img
+                                src="https://image.tmdb.org/t/p/w500{{ $movie['poster_path'] }}"
+                                class="card-img-top"
+                                alt="{{ $movie['title'] ?? $movie['name'] }}"
+                                style="height: 280px; object-fit: cover;"
+                            >
                         @else
-                            <div class="bg-secondary text-center text-white d-flex align-items-center justify-content-center" style="height: 280px;">No Poster</div>
-                        @endif
-                        <div class="card-body p-3 d-flex flex-column justify-content-between">
-                            <h6 class="card-title text-truncate fw-bold mb-1">{{ $movie['title'] ?? $movie['name'] }}</h6>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <small class="text-warning"><i class="bi bi-star-fill"></i> {{ number_format($movie['vote_average'] ?? 0, 1) }}</small>
-                                <small class="text-muted">{{ Str::substr($movie['release_date'] ?? 'N/A', 0, 4) }}</small>
+                            <div class="bg-secondary text-center d-flex align-items-center justify-content-center"
+                                style="height: 280px;">
+                                No Poster
                             </div>
+                        @endif
+
+                        <div class="card-body p-3 d-flex flex-column justify-content-between">
+
+                            <h6 class="card-title text-white text-truncate fw-bold mb-1">
+                                {{ $movie['title'] ?? $movie['name'] }}
+                            </h6>
+
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small class="text-warning">
+                                    <i class="bi bi-star-fill"></i>
+                                    {{ number_format($movie['vote_average'] ?? 0, 1) }}
+                                </small>
+
+                                <small class="text-muted">
+                                    {{ Str::substr($movie['release_date'] ?? $movie['first_air_date'] ?? 'N/A', 0, 4) }}
+                                </small>
+                            </div>
+
                         </div>
                     </div>
-                </div>
-            @endforeach
+                </a>
+            </div>
+        @endforeach
+
         </div>
     </section>
+
+    {{-- popular --}}
+    <section class="mt-5" wire:intersect:enter.once.margin.300px="loadPopularMovies">
+         <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-white m-0">
+                <i class="bi bi-film text-warning me-2"></i> Popular Today
+            </h3>
+            <a href="{{ route('explore') }}" wire:navigate class="text-warning text-decoration-none small fw-bold">
+                View All <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-6 g-4">
+           
+        @foreach($popularMovies as $movie)
+            <div class="col">
+                <a href="{{ route('movie.show', $movie['id']) }}"
+                wire:navigate
+                class="text-decoration-none">
+
+                    <div class="card bg-dark text-white border-secondary h-100 shadow-sm rounded-3 overflow-hidden hover-card">
+
+                        @if(!empty($movie['poster_path']))
+                            <img
+                                src="https://image.tmdb.org/t/p/w500{{ $movie['poster_path'] }}"
+                                class="card-img-top"
+                                alt="{{ $movie['title'] ?? $movie['name'] }}"
+                                style="height: 280px; object-fit: cover;"
+                            >
+                        @else
+                            <div class="bg-secondary text-center d-flex align-items-center justify-content-center"
+                                style="height: 280px;">
+                                No Poster
+                            </div>
+                        @endif
+
+                        <div class="card-body p-3 d-flex flex-column justify-content-between">
+
+                            <h6 class="card-title text-white text-truncate fw-bold mb-1">
+                                {{ $movie['title'] ?? $movie['name'] }}
+                            </h6>
+
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small class="text-warning">
+                                    <i class="bi bi-star-fill"></i>
+                                    {{ number_format($movie['vote_average'] ?? 0, 1) }}
+                                </small>
+
+                                <small class="text-muted">
+                                    {{ Str::substr($movie['release_date'] ?? $movie['first_air_date'] ?? 'N/A', 0, 4) }}
+                                </small>
+                            </div>
+
+                        </div>
+                    </div>
+                </a>
+            </div>
+        @endforeach
+
+        </div>
+    </section>
+
+    {{-- top rated --}}
+      <section class="mt-5" wire:intersect:enter.once.margin.300px="loadTopRatedMovies">
+         <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-white m-0">
+                <i class="bi bi-film text-warning me-2"></i> Top Rated Movies
+            </h3>
+            <a href="{{ route('explore') }}" wire:navigate class="text-warning text-decoration-none small fw-bold">
+                View All <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-6 g-4">
+           
+        @foreach($topRatedMovies as $movie)
+            <div class="col">
+                <a href="{{ route('movie.show', $movie['id']) }}"
+                wire:navigate
+                class="text-decoration-none">
+
+                    <div class="card bg-dark text-white border-secondary h-100 shadow-sm rounded-3 overflow-hidden hover-card">
+
+                        @if(!empty($movie['poster_path']))
+                            <img
+                                src="https://image.tmdb.org/t/p/w500{{ $movie['poster_path'] }}"
+                                class="card-img-top"
+                                alt="{{ $movie['title'] ?? $movie['name'] }}"
+                                style="height: 280px; object-fit: cover;"
+                            >
+                        @else
+                            <div class="bg-secondary text-center d-flex align-items-center justify-content-center"
+                                style="height: 280px;">
+                                No Poster
+                            </div>
+                        @endif
+
+                        <div class="card-body p-3 d-flex flex-column justify-content-between">
+
+                            <h6 class="card-title text-white text-truncate fw-bold mb-1">
+                                {{ $movie['title'] ?? $movie['name'] }}
+                            </h6>
+
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small class="text-warning">
+                                    <i class="bi bi-star-fill"></i>
+                                    {{ number_format($movie['vote_average'] ?? 0, 1) }}
+                                </small>
+
+                                <small class="text-muted">
+                                    {{ Str::substr($movie['release_date'] ?? $movie['first_air_date'] ?? 'N/A', 0, 4) }}
+                                </small>
+                            </div>
+
+                        </div>
+                    </div>
+                </a>
+            </div>
+        @endforeach
+
+        </div>
+    </section>
+
+    {{-- popular Tv Shows --}}
+    <section class="mt-5" wire:intersect:enter.once.margin.300px="loadedPopularTv">
+         <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-white m-0">
+                <i class="bi bi-film text-warning me-2"></i> Popular TV Shows
+            </h3>
+            <a href="{{ route('explore') }}" wire:navigate class="text-warning text-decoration-none small fw-bold">
+                View All <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-6 g-4">
+           
+        @foreach($popularTvShows as $movie)
+            <div class="col">
+                <a href="{{ route('series.show', $movie['id']) }}"
+                wire:navigate
+                class="text-decoration-none">
+
+                    <div class="card bg-dark text-white border-secondary h-100 shadow-sm rounded-3 overflow-hidden hover-card">
+
+                        @if(!empty($movie['poster_path']))
+                            <img
+                                src="https://image.tmdb.org/t/p/w500{{ $movie['poster_path'] }}"
+                                class="card-img-top"
+                                alt="{{ $movie['title'] ?? $movie['name'] }}"
+                                style="height: 280px; object-fit: cover;"
+                            >
+                        @else
+                            <div class="bg-secondary text-center d-flex align-items-center justify-content-center"
+                                style="height: 280px;">
+                                No Poster
+                            </div>
+                        @endif
+
+                        <div class="card-body p-3 d-flex flex-column justify-content-between">
+
+                            <h6 class="card-title text-white text-truncate fw-bold mb-1">
+                                {{ $movie['title'] ?? $movie['name'] }}
+                            </h6>
+
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <small class="text-warning">
+                                    <i class="bi bi-star-fill"></i>
+                                    {{ number_format($movie['vote_average'] ?? 0, 1) }}
+                                </small>
+
+                                <small class="text-muted">
+                                    {{ Str::substr($movie['release_date'] ?? $movie['first_air_date'] ?? 'N/A', 0, 4) }}
+                                </small>
+                            </div>
+
+                        </div>
+                    </div>
+                </a>
+            </div>
+        @endforeach
+
+        </div>
+    </section>
+    
+
+
+
 
 </div>

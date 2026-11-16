@@ -36,4 +36,9 @@ return [
         'token' => env('TMDB_TOKEN'),
     ],
 
+    'servers' => json_decode(
+        env('MOVIE_SERVERS', '[]'),
+        true
+    ) ?? [],
+
 ];
