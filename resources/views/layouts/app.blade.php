@@ -17,66 +17,88 @@
 
 <body>
 
-    <!-- NAVBAR -->
-    <nav class="navbar navbar-expand-lg navbar-dark sticky-top border-bottom border-secondary">
-        <div class="container-fluid px-lg-5">
+    <!-- navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark gotcha-navbar sticky-top">
+        <div class="container-fluid px-3 px-md-4 px-lg-5">
 
-            <a class="navbar-brand" id="title" href="{{ route('home') }}" wire:navigate>
-            GOTCHA!
+            {{-- logo --}}
+            <a class="navbar-brand gotcha-logo"
+               href="{{ route('home') }}"
+               wire:navigate>
+                GOTCHA!
             </a>
 
-            <button class="navbar-toggler" type="button"
+            {{-- mobile toggle --}}
+            <button class="navbar-toggler"
+                    type="button"
                     data-bs-toggle="collapse"
-                    data-bs-target="#mainNavbar">
+                    data-bs-target="#mainNavbar"
+                    aria-controls="mainNavbar"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
+            <!-- navigation -->
             <div class="collapse navbar-collapse" id="mainNavbar">
 
-                <ul class="navbar-nav me-auto ms-lg-4 gap-lg-3">
+                <ul class="navbar-nav me-auto ms-lg-4 gap-lg-2">
+
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('home') }}" wire:current.exact="font-bold text-warning" wire:navigate>
+                        <a class="nav-link gotcha-nav-link"
+                           href="{{ route('home') }}"
+                           wire:current.exact="active"
+                           wire:navigate>
+                            <i class="bi bi-house-door me-1"></i>
                             Home
                         </a>
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('explore') }}" wire:current.exact="font-bold text-warning" wire:navigate>
+                        <a class="nav-link gotcha-nav-link"
+                           href="{{ route('explore') }}"
+                           wire:current.exact="active"
+                           wire:navigate>
+                            <i class="bi bi-compass me-1"></i>
                             Explore
                         </a>
                     </li>
 
                 </ul>
 
-                
-                @livewire('global-search')
+                <!--search-->
+                <div class="gotcha-search-wrapper">
+                    @livewire('global-search')
+                </div>
 
             </div>
         </div>
     </nav>
 
-   
-    <main class="container-fluid px-lg-5 py-4">
 
+    <!-- MAIN CONTENT -->
+    <main class="gotcha-main">
         {{ $slot }}
-
     </main>
 
 
-    <footer class="mt-5 py-4 border-top border-secondary">
+    <!-- FOOTER -->
+    <footer class="gotcha-footer">
         <div class="container text-center">
-            <h5 class="text-warning fw-bold">GOTCHA!</h5>
-            <p class="mb-1">Your personal movie discovery platform.</p>
-            <small>&copy; {{ date('Y') }} GOTCHA! </small>
+            <div class="gotcha-footer-logo">GOTCHA!</div>
+            <p class="footer-description">Your personal movie discovery platform.</p>
+            <div class="footer-divider"></div>
+            <small class="footer-copyright"> &copy; {{ date('Y') }} GOTCHA! All rights reserved.
+            </small>
         </div>
     </footer>
 
+
+    <!-- SCRIPTS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
-    <script src="{{ asset('/js/app.js') }}"></script>       
-   
-    
+    <script src="{{ asset('/js/app.js') }}"></script>
 
 </body>
 </html>
