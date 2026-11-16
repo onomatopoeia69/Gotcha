@@ -1,94 +1,110 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 new #[Layout('layouts::app')]
 class extends Component
 {
-    public $tv = [];
+    public array $tv = [];
+    public ?string $trailerKey = null;
+    public array $cast = [];
+    public array $similarShows = [];
+    public array $seasons = [];
+    public array $episodes = [];
+    public ?int $selectedSeasonNumber = null;
+    public ?int $selectedEpisodeNumber = null;
+    public array $servers = [];
+    public ?string $selectedServerId = 'vidlink';
+    public string $currentEmbedUrl = '';
 
-    public $trailerKey = null;
-    public $cast = [];
-    public $similarShows = [];
+    
 
-    public $seasons = [];
-    public $episodes = [];
-
-    public $selectedSeasonNumber = null;
-    public $selectedEpisodeNumber = null;
-
-    public $servers = [];
-    public $selectedServerId = 'vidlink';
-    public $currentEmbedUrl = '';
-
-    public function mount($id)
+    public function mount(int|string $id): void
     {
-        
-        $this->servers = config('services.servers');
+        $this->servers = config('services.servers') ?? [];
 
         $defaultServer = collect($this->servers)->first(
-            fn ($server) =>
-                ($server['id'] ?? null) === $this->selectedServerId &&
-                !empty($server['tv_url_pattern'])
+            fn ($server) => ($server['id'] ?? null) === $this->selectedServerId
+                && ! empty($server['tv_url_pattern'])
         );
 
-        if (!$defaultServer) {
+        if (! $defaultServer) {
             $firstTvServer = collect($this->servers)->first(
-                fn ($server) => !empty($server['tv_url_pattern'])
+                fn ($server) => ! empty($server['tv_url_pattern'])
             );
 
             $this->selectedServerId = $firstTvServer['id'] ?? null;
         }
 
-        $response = Http::withToken(config('services.tmdb.token'))
-            ->get("https://api.themoviedb.org/3/tv/{$id}", [
-                'append_to_response' => 'videos,credits,similar',
-            ]);
+        $data = Cache::remember("tmdb_tv_{$id}", 1800, function () use ($id) {
+            $response = Http::withToken(config('services.tmdb.token'))
+                ->get("https://api.themoviedb.org/3/tv/{$id}", [
+                    'append_to_response' => 'videos,credits,similar',
+                ]);
 
-        if ($response->failed()) {
+            return $response->successful() ? $response->json() : null;
+        });
+
+        if (! $data) {
             abort(404, 'TV show not found');
         }
 
-        $this->tv = $response->json();
+        $this->tv = [
+            'id' => $data['id'],
+            'name' => $data['name'] ?? '',
+            'overview' => $data['overview'] ?? '',
+            'poster_path' => $data['poster_path'] ?? null,
+            'backdrop_path' => $data['backdrop_path'] ?? null,
+            'first_air_date' => $data['first_air_date'] ?? null,
+            'vote_average' => $data['vote_average'] ?? null,
+        ];
 
-        $trailers = collect($this->tv['videos']['results'] ?? [])
-            ->filter(fn ($video) =>
-                ($video['site'] ?? null) === 'YouTube' &&
-                ($video['type'] ?? null) === 'Trailer' &&
-                !empty($video['key'])
-            );
+        $trailers = collect($data['videos']['results'] ?? [])
+            ->filter(fn ($video) => ($video['site'] ?? null) === 'YouTube'
+                && ($video['type'] ?? null) === 'Trailer'
+                && ! empty($video['key']));
 
-        $trailer = $trailers->first(
-            fn ($video) => ($video['official'] ?? false) === true
-        ) ?? $trailers->first();
+        $trailer = $trailers->first(fn ($video) => ($video['official'] ?? false) === true)
+            ?? $trailers->first();
 
         $this->trailerKey = $trailer['key'] ?? null;
 
-        $this->cast = array_slice(
-            $this->tv['credits']['cast'] ?? [],
-            0,
-            6
-        );
+        $this->cast = collect($data['credits']['cast'] ?? [])
+            ->take(6)
+            ->map(fn ($person) => [
+                'id' => $person['id'],
+                'name' => $person['name'] ?? '',
+                'character' => $person['character'] ?? '',
+                'profile_path' => $person['profile_path'] ?? null,
+            ])
+            ->all();
 
-        $this->similarShows = array_slice(
-            $this->tv['similar']['results'] ?? [],
-            0,
-            6
-        );
+        $this->similarShows = collect($data['similar']['results'] ?? [])
+            ->take(6)
+            ->map(fn ($show) => [
+                'id' => $show['id'],
+                'name' => $show['name'] ?? '',
+                'poster_path' => $show['poster_path'] ?? null,
+                'first_air_date' => $show['first_air_date'] ?? null,
+            ])
+            ->all();
 
-        $this->seasons = $this->tv['seasons'] ?? [];
+        $this->seasons = collect($data['seasons'] ?? [])
+            ->map(fn ($season) => [
+                'season_number' => (int) ($season['season_number'] ?? 0),
+                'name' => $season['name'] ?? '',
+                'episode_count' => (int) ($season['episode_count'] ?? 0),
+            ])
+            ->all();
 
-        
         $firstSeason = collect($this->seasons)->first(
-            fn ($season) =>
-                (int) ($season['season_number'] ?? 0) > 0 &&
-                (int) ($season['episode_count'] ?? 0) > 0
-        );
-
-        $firstSeason ??= collect($this->seasons)->first(
-            fn ($season) => (int) ($season['episode_count'] ?? 0) > 0
+            fn ($season) => $season['season_number'] > 0 && $season['episode_count'] > 0
+        ) ?? collect($this->seasons)->first(
+            fn ($season) => $season['episode_count'] > 0
         );
 
         if ($firstSeason) {
@@ -96,59 +112,61 @@ class extends Component
         }
     }
 
-   
-    public function loadSeason($seasonNumber)
+    public function loadSeason(int|string $seasonNumber): void
     {
         $seasonNumber = (int) $seasonNumber;
 
-       
         $seasonExists = collect($this->seasons)->contains(
-            fn ($season) =>
-                (int) ($season['season_number'] ?? -1) === $seasonNumber &&
-                (int) ($season['episode_count'] ?? 0) > 0
+            fn ($season) => $season['season_number'] === $seasonNumber
+                && $season['episode_count'] > 0
         );
 
-        if (!$seasonExists) {
-            $this->episodes = [];
-            $this->selectedSeasonNumber = null;
-            $this->selectedEpisodeNumber = null;
-            $this->currentEmbedUrl = '';
+        if (! $seasonExists) {
+            $this->resetSeasonSelection();
             return;
         }
 
         $this->selectedSeasonNumber = $seasonNumber;
 
-        $response = Http::withToken(config('services.tmdb.token'))
-            ->get(
-                "https://api.themoviedb.org/3/tv/{$this->tv['id']}/season/{$seasonNumber}"
-            );
+        $seasonData = Cache::remember(
+            "tmdb_tv_{$this->tv['id']}_season_{$seasonNumber}",
+            1800,
+            function () use ($seasonNumber) {
+                $response = Http::withToken(config('services.tmdb.token'))
+                    ->get("https://api.themoviedb.org/3/tv/{$this->tv['id']}/season/{$seasonNumber}");
 
-        if ($response->failed()) {
-            $this->episodes = [];
-            $this->selectedEpisodeNumber = null;
-            $this->currentEmbedUrl = '';
+                return $response->successful() ? $response->json() : null;
+            }
+        );
+
+        if (! $seasonData) {
+            $this->resetSeasonSelection();
             return;
         }
 
-        $this->episodes = $response->json('episodes') ?? [];
+        $this->episodes = collect($seasonData['episodes'] ?? [])
+            ->map(fn ($ep) => [
+                'episode_number' => (int) ($ep['episode_number'] ?? 0),
+                'name' => $ep['name'] ?? '',
+                'overview' => $ep['overview'] ?? '',
+                'still_path' => $ep['still_path'] ?? null,
+            ])
+            ->all();
 
-        $this->selectedEpisodeNumber =
-            $this->episodes[0]['episode_number'] ?? null;
+        $this->selectedEpisodeNumber = $this->episodes[0]['episode_number'] ?? null;
 
         $this->updateEmbedUrl();
     }
 
-  
-    public function selectEpisode($episodeNumber)
+    public function selectEpisode(int|string $episodeNumber): void
     {
         $episodeNumber = (int) $episodeNumber;
 
         $episodeExists = collect($this->episodes)->contains(
-            fn ($episode) =>
-                (int) ($episode['episode_number'] ?? -1) === $episodeNumber
+            fn ($episode) => $episode['episode_number'] === $episodeNumber
         );
 
-        if (!$episodeExists) {
+        if (! $episodeExists) {
             return;
         }
 
@@ -158,32 +176,46 @@ class extends Component
         $this->dispatch('open-tv-player');
     }
 
- 
-    public function updatedSelectedServerId()
+    public function updatedSelectedServerId(): void
     {
         $this->updateEmbedUrl();
         $this->dispatch('tv-player-url-updated');
     }
 
-    private function updateEmbedUrl()
+    #[Computed]
+    public function availableTvServers()
+    {
+        return collect($this->servers)
+            ->filter(fn ($server) => ! empty($server['tv_url_pattern']))
+            ->values();
+    }
+
+    private function resetSeasonSelection(): void
+    {
+        $this->episodes = [];
+        $this->selectedSeasonNumber = null;
+        $this->selectedEpisodeNumber = null;
+        $this->currentEmbedUrl = '';
+    }
+
+    private function updateEmbedUrl(): void
     {
         if (
-            empty($this->tv['id']) ||
-            $this->selectedSeasonNumber === null ||
-            $this->selectedEpisodeNumber === null ||
-            empty($this->selectedServerId)
+            empty($this->tv['id'])
+            || $this->selectedSeasonNumber === null
+            || $this->selectedEpisodeNumber === null
+            || empty($this->selectedServerId)
         ) {
             $this->currentEmbedUrl = '';
             return;
         }
 
-        $server = collect($this->servers)
-            ->firstWhere('id', $this->selectedServerId);
+        $server = collect($this->servers)->firstWhere('id', $this->selectedServerId);
 
         if (
-            !$server ||
-            empty($server['url']) ||
-            empty($server['tv_url_pattern'])
+            ! $server
+            || empty($server['url'])
+            || empty($server['tv_url_pattern'])
         ) {
             $this->currentEmbedUrl = '';
             return;
@@ -202,14 +234,8 @@ class extends Component
             ]
         );
     }
-
-    public function getAvailableTvServersProperty()
-    {
-        return collect($this->servers)
-            ->filter(fn ($server) => !empty($server['tv_url_pattern']))
-            ->values();
-    }
 };
+
 ?>
 
 <div>
@@ -548,7 +574,7 @@ class extends Component
     @endif
 
     {{-- player modals  --}}
-    <div class="modal fade" id="tvPlayerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="tvPlayerModal" tabindex="-1" aria-hidden="true"  wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered modal-xl">
             <div class="modal-content bg-dark border-secondary shadow-lg">
 

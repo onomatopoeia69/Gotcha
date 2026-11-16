@@ -59,19 +59,8 @@
                     </li>
                 </ul>
 
-                <form class="d-flex mt-3 mt-lg-0" role="search"
-                      action="{{ route('explore') }}" method="GET">
-                    <input
-                        type="search"
-                        name="search"
-                        class="form-control text-warning me-2"
-                        placeholder="Search movies..."
-                    >
-
-                    <button class="btn btn-warning" type="submit">
-                        <i class="bi bi-search"></i>
-                    </button>
-                </form>
+                
+                @livewire('global-search')
 
             </div>
         </div>
