@@ -43,6 +43,7 @@ jobs:
           server-dir: htdocs/
           dry-run: false
           timeout: 60000
+          log-level: verbose
           exclude: |
             **/.git*
             **/.git*/**
