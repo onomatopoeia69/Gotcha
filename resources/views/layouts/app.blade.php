@@ -46,17 +46,6 @@
                         </a>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">
-                            Movies
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">
-                            TV Shows
-                        </a>
-                    </li>
                 </ul>
 
                 
