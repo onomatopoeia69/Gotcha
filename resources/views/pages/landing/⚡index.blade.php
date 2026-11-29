@@ -211,7 +211,7 @@ class extends Component
             const trapBtn = document.getElementById('trapBtn');
             if (trapBtn) {
                 trapBtn.onclick = () => {
-                    window.location.href = 'https://www.effedupmovies.com/about/';
+                    window.location.href = 'https://www.pornhub.com/view_video.php?viewkey=64ba5bd1d1662';
                 };
             }
         }
