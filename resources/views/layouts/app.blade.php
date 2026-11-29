@@ -67,9 +67,14 @@
                 </ul>
 
                 <!--search-->
-                <div class="gotcha-search-wrapper">
+                <div class="gotcha-search-wrapper" >
                     @livewire('global-search')
                 </div>
+
+             
+              
+          
+              
 
             </div>
         </div>
@@ -83,7 +88,7 @@
 
 
     <!-- FOOTER -->
-    <footer class="gotcha-footer">
+    <footer class="mt-2">
         <div class="container text-center">
             <div class="gotcha-footer-logo">GOTCHA!</div>
             <p class="footer-description">Your personal movie discovery platform.</p>

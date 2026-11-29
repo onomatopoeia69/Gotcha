@@ -16,8 +16,22 @@ use Illuminate\Support\Facades\Route;
 */
 
 
+Route::middleware('guest')->group(function () {
+// landing 
+Route::livewire('/','pages::landing.index')->name('landing');
+});
 
-Route::livewire('/', 'pages::home')->name('home');
-Route::livewire('/explore', 'pages::explore')->name('explore');
-Route::livewire('/movie/{id}', 'pages::show')->name('movie.show');
-Route::livewire('/series/{id}','pages::series')->name('series.show');
+Route::middleware('auth')->group(function () {
+
+Route::livewire('/poisons','pages::landing.poison')->name('poison');
+
+
+// movie streaming
+Route::livewire('/stream/home', 'pages::home')->name('home');
+Route::livewire('/stream/explore', 'pages::explore')->name('explore');
+Route::livewire('/stream/movie/{id}', 'pages::show')->name('movie.show');
+Route::livewire('/stream/series/{id}','pages::series')->name('series.show');
+
+});
+
+// radio listening  .. soon

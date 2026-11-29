@@ -73,10 +73,49 @@ class extends Component {
             return array_slice($response->json('results') ?? [], 0, $limit);
         });
     }
+
+      public function logout(): void
+    {
+        Auth::logout();
+
+        session()->forget(['is_guest', 'guest_name', 'preferred_activities']);
+        session()->invalidate();
+        session()->regenerateToken();
+
+        $this->redirect(route('landing'), navigate: true);
+    }
 };
 ?>
 
-<div>
+<div class="p-5">
+
+       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-4 mb-4 border-bottom border-secondary border-opacity-25">
+    
+    <span class="badge rounded-pill text-bg-warning text-dark fw-semibold px-3 py-2">
+        <i class="bi bi-person-fill me-1"></i> Guest / Member
+    </span>
+
+    
+    <a href="{{ route('poison') }}" wire:navigate class="btn btn-outline-warning btn-sm rounded-3 px-3 fw-semibold">
+        <i class="bi bi-grid-fill me-1"></i> Pick a Media
+    </a>
+
+   
+    <button
+        type="button"
+        wire:click="logout"
+        wire:loading.attr="disabled"
+        class="btn btn-outline-secondary btn-sm rounded-3 px-3 text-light"
+    >
+        <span wire:loading.remove wire:target="logout">
+            <i class="bi bi-box-arrow-right me-1"></i> Log out
+        </span>
+        <span wire:loading wire:target="logout">
+            Logging out...
+        </span>
+    </button>
+        </div>
+
 
     {{-- trending carousel --}}
     <section class="mb-5">
